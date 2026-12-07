@@ -9,5 +9,5 @@ if ($LASTEXITCODE -ne 0) { throw 'Unable to read app version' }
 if ($LASTEXITCODE -ne 0) { throw 'PyInstaller build failed' }
 & $dotnet tool restore
 if ($LASTEXITCODE -ne 0) { throw 'vpk restore failed' }
-& $dotnet tool run vpk pack --packId Perfectlink.InvoiceDesktop --packVersion $version --packDir dist/InvoiceDesktop --mainExe InvoiceDesktop.exe --packTitle "請款單產生器" --runtime win-x64 --outputDir $OutputDir
+& $dotnet tool run vpk pack --packId Perfectlink.InvoiceDesktop --packVersion $version --packDir dist/InvoiceDesktop --mainExe InvoiceDesktop.exe --packTitle "請款單產生器" --runtime win-x64 --noPortable --outputDir $OutputDir
 if ($LASTEXITCODE -ne 0) { throw 'Velopack pack failed' }
