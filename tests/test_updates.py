@@ -30,7 +30,7 @@ class UpdateTests(unittest.TestCase):
         self.bridge._check_worker()
         self.assertEqual(self.last_state(), 'available')
 
-    def test_offline_check_does_not_block_use(self):
+    def test_offline_check_keeps_gate_locked(self):
         self.bridge._source = Mock(side_effect=ConnectionError('offline'))
         self.bridge._check_worker()
         self.assertEqual(self.last_state(), 'error')

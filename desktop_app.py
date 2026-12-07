@@ -26,7 +26,7 @@ class UpdateBridge:
 
     def _status(self, state: str, message: str) -> None:
         if self.window is not None:
-            payload = json.dumps({"state": state, "message": message}, ensure_ascii=False)
+            payload = json.dumps({"state": state, "message": message, "version": APP_VERSION}, ensure_ascii=False)
             self.window.evaluate_js(f"window.setDesktopUpdateStatus({payload})")
 
     def _source(self):
@@ -50,23 +50,23 @@ class UpdateBridge:
             self._status("checking", "正在檢查更新…")
             manager = self._source()
             if manager.get_is_portable():
-                self._status("portable", "安裝桌機版後可使用自動更新")
+                self._status("portable", "此版本未經安裝，無法確認最新版本。請安裝正式桌機版。")
                 return
             available = manager.check_for_updates()
             self._manager, self._available = manager, available
             if available is None:
                 self._status("current", f"已是最新版本 {APP_VERSION}")
             else:
-                self._status("available", "有新版本，按此下載並安裝")
+                self._status("available", "發現新版。必須更新後才能繼續使用。")
         except RuntimeError as exc:
             if "not properly installed" in str(exc).lower():
-                self._status("portable", "安裝桌機版後可使用自動更新")
+                self._status("portable", "此版本未經安裝，無法確認最新版本。請安裝正式桌機版。")
             else:
                 logging.exception("Update check failed")
-                self._status("error", f"更新檢查失敗；可繼續使用。按此重試（{exc}）")
+                self._status("error", f"無法確認最新版本。請檢查網路並重試。（{exc}）")
         except Exception as exc:
             logging.exception("Update check failed")
-            self._status("error", f"更新檢查失敗；可繼續使用。按此重試（{exc}）")
+            self._status("error", f"無法確認最新版本。請檢查網路並重試。（{exc}）")
         finally:
             with self._lock:
                 self._checking = False
@@ -81,6 +81,10 @@ class UpdateBridge:
             self._checking = True
         threading.Thread(target=self._install_worker, daemon=True).start()
 
+    def close_app(self) -> None:
+        if self.window is not None:
+            self.window.destroy()
+
     def _install_worker(self) -> None:
         try:
             self._status("downloading", "正在下載更新…")
@@ -89,7 +93,7 @@ class UpdateBridge:
             self._manager.apply_updates_and_restart(self._available)
         except Exception as exc:
             logging.exception("Update installation failed")
-            self._status("available", f"更新失敗；按此重試（{exc}）")
+            self._status("available", f"更新失敗。請重試，或關閉程式。（{exc}）")
         finally:
             with self._lock:
                 self._checking = False

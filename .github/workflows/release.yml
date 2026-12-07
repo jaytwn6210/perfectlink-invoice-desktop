@@ -25,6 +25,7 @@ jobs:
           $version = python -c "from version import APP_VERSION; print(APP_VERSION)"
           if ("v$version" -ne "${{ github.ref_name }}") { throw 'Tag does not match APP_VERSION' }
           python -m unittest discover -s tests -v
+          node tests/test_gate.cjs
       - name: Install and build
         shell: pwsh
         run: |
