@@ -37,6 +37,15 @@ class UpdateBridge:
         if not UPDATE_REPOSITORY:
             raise RuntimeError("尚未設定更新儲存庫")
         return velopack.UpdateManager(
+            velopack.HttpSource(f"{UPDATE_REPOSITORY.rstrip('/')}/releases/latest/download")
+        )
+
+    def _download_source(self):
+        import velopack
+
+        # Resolve the package by filename across releases if a newer release
+        # appears between checking the feed and downloading the update.
+        return velopack.UpdateManager(
             velopack.GithubSource(UPDATE_REPOSITORY, None, False)
         )
 
@@ -55,7 +64,8 @@ class UpdateBridge:
                 self._status("portable", "此版本未經安裝，無法確認最新版本。請安裝正式桌機版。")
                 return
             available = manager.check_for_updates()
-            self._manager, self._available = manager, available
+            self._manager = self._download_source() if available is not None else None
+            self._available = available
             if available is None:
                 self._status("current", f"已是最新版本 {APP_VERSION}")
             else:
