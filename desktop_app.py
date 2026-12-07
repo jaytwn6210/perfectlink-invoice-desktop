@@ -1,0 +1,118 @@
+"""Windows desktop host for the existing invoice UI."""
+
+from __future__ import annotations
+
+import json
+import logging
+import sys
+import threading
+from pathlib import Path
+
+from version import APP_TITLE, APP_VERSION, UPDATE_REPOSITORY
+
+
+def resource_path(name: str) -> Path:
+    root = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
+    return root / name
+
+
+class UpdateBridge:
+    def __init__(self) -> None:
+        self.window = None
+        self._lock = threading.Lock()
+        self._checking = False
+        self._available = None
+        self._manager = None
+
+    def _status(self, state: str, message: str) -> None:
+        if self.window is not None:
+            payload = json.dumps({"state": state, "message": message}, ensure_ascii=False)
+            self.window.evaluate_js(f"window.setDesktopUpdateStatus({payload})")
+
+    def _source(self):
+        import velopack
+
+        if not UPDATE_REPOSITORY:
+            raise RuntimeError("尚未設定更新儲存庫")
+        return velopack.UpdateManager(
+            velopack.GithubSource(UPDATE_REPOSITORY, None, False)
+        )
+
+    def check_updates(self) -> None:
+        with self._lock:
+            if self._checking:
+                return
+            self._checking = True
+        threading.Thread(target=self._check_worker, daemon=True).start()
+
+    def _check_worker(self) -> None:
+        try:
+            self._status("checking", "正在檢查更新…")
+            manager = self._source()
+            if manager.get_is_portable():
+                self._status("portable", "安裝桌機版後可使用自動更新")
+                return
+            available = manager.check_for_updates()
+            self._manager, self._available = manager, available
+            if available is None:
+                self._status("current", f"已是最新版本 {APP_VERSION}")
+            else:
+                self._status("available", "有新版本，按此下載並安裝")
+        except Exception as exc:
+            logging.exception("Update check failed")
+            self._status("error", f"更新檢查失敗；可繼續使用。按此重試（{exc}）")
+        finally:
+            with self._lock:
+                self._checking = False
+
+    def update_or_retry(self) -> None:
+        if self._available is None:
+            self.check_updates()
+            return
+        with self._lock:
+            if self._checking:
+                return
+            self._checking = True
+        threading.Thread(target=self._install_worker, daemon=True).start()
+
+    def _install_worker(self) -> None:
+        try:
+            self._status("downloading", "正在下載更新…")
+            self._manager.download_updates(self._available)
+            self._status("applying", "正在安裝更新並重新啟動…")
+            self._manager.apply_updates_and_restart(self._available)
+        except Exception as exc:
+            logging.exception("Update installation failed")
+            self._status("available", f"更新失敗；按此重試（{exc}）")
+        finally:
+            with self._lock:
+                self._checking = False
+
+
+def main() -> None:
+    # Velopack must process installer/update hooks before any UI startup.
+    import velopack
+
+    velopack.App().run()
+
+    import webview
+
+    webview.settings["ALLOW_DOWNLOADS"] = True
+    bridge = UpdateBridge()
+    window = webview.create_window(
+        f"{APP_TITLE} {APP_VERSION}",
+        str(resource_path("desktop/index.html")),
+        js_api=bridge,
+        width=1440,
+        height=900,
+        min_size=(1000, 650),
+        text_select=True,
+    )
+    bridge.window = window
+    window.events.loaded += bridge.check_updates
+    # Private mode prevents imported workbook content entering persistent web storage.
+    webview.start(private_mode=True, gui="edgechromium")
+
+
+if __name__ == "__main__":
+    main()

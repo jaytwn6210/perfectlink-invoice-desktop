@@ -1,0 +1,14 @@
+__pycache__/
+.venv/
+build/
+dist/
+Releases/
+*.spec
+材料/
+*.xlsx
+*.xls
+*.csv
+*.pdf
+請款單產生器.html
+.dotnet/
+.dotnet-install.ps1

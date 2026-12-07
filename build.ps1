@@ -1,0 +1,12 @@
+$ErrorActionPreference = 'Stop'
+Set-Location -LiteralPath $PSScriptRoot
+$python = if (Test-Path '.venv/Scripts/python.exe') { '.venv/Scripts/python.exe' } else { 'python' }
+$dotnet = if (Test-Path '.dotnet/dotnet.exe') { '.dotnet/dotnet.exe' } else { 'dotnet' }
+$version = & $python -c "from version import APP_VERSION; print(APP_VERSION)"
+if ($LASTEXITCODE -ne 0) { throw 'Unable to read app version' }
+& $python -m PyInstaller --noconfirm --clean --onedir --windowed --name InvoiceDesktop --add-data "desktop/index.html;desktop" desktop_app.py
+if ($LASTEXITCODE -ne 0) { throw 'PyInstaller build failed' }
+& $dotnet tool restore
+if ($LASTEXITCODE -ne 0) { throw 'vpk restore failed' }
+& $dotnet tool run vpk pack --packId Perfectlink.InvoiceDesktop --packVersion $version --packDir dist/InvoiceDesktop --mainExe InvoiceDesktop.exe --packTitle "請款單產生器" --runtime win-x64 --outputDir Releases
+if ($LASTEXITCODE -ne 0) { throw 'Velopack pack failed' }
