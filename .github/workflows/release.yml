@@ -34,7 +34,9 @@ jobs:
         shell: pwsh
         env:
           VPK_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPOSITORY_PRIVATE: ${{ github.event.repository.private }}
         run: |
+          if ($env:REPOSITORY_PRIVATE -eq 'true') { throw 'Automatic updates require a public Releases repository. Keep this repository private until disclosure is approved.' }
           dotnet tool run vpk upload github --outputDir Releases --repoUrl 'https://github.com/jaytwn6210/perfectlink-invoice-desktop' --publish --tag '${{ github.ref_name }}'
       - uses: actions/upload-artifact@v4
         with:

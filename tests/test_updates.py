@@ -35,6 +35,11 @@ class UpdateTests(unittest.TestCase):
         self.bridge._check_worker()
         self.assertEqual(self.last_state(), 'error')
 
+    def test_portable_copy_requires_setup_for_updates(self):
+        self.bridge._source = Mock(side_effect=RuntimeError('This application is not properly installed'))
+        self.bridge._check_worker()
+        self.assertEqual(self.last_state(), 'portable')
+
     def test_download_failure_can_retry(self):
         self.bridge._available = object()
         self.bridge._manager = Mock()

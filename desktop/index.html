@@ -2749,10 +2749,8 @@ window.TPL_LITON_GEOM = {"cols":{"1":22.0,"2":33.5,"3":31.25,"4":13.125,"5":18.8
     if (!fields().includes(e.target) || composing || e.isComposing) return;
     if (e.key === 'Enter' || e.key === 'Tab') {
       stop();
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        next(e.target, e.shiftKey ? -1 : 1);
-      }
+      e.preventDefault();
+      next(e.target, e.shiftKey ? -1 : 1);
     }
   });
   window.setDesktopUpdateStatus = function (status) {
@@ -2760,7 +2758,7 @@ window.TPL_LITON_GEOM = {"cols":{"1":22.0,"2":33.5,"3":31.25,"4":13.125,"5":18.8
     if (!btn) return;
     btn.textContent = status.message;
     btn.dataset.state = status.state;
-    btn.disabled = status.state === 'checking' || status.state === 'downloading' || status.state === 'applying';
+    btn.disabled = status.state === 'checking' || status.state === 'downloading' || status.state === 'applying' || status.state === 'portable';
   };
   document.addEventListener('pywebviewready', function () {
     document.getElementById('btnUpdate').addEventListener('click', function () {

@@ -58,6 +58,12 @@ class UpdateBridge:
                 self._status("current", f"已是最新版本 {APP_VERSION}")
             else:
                 self._status("available", "有新版本，按此下載並安裝")
+        except RuntimeError as exc:
+            if "not properly installed" in str(exc).lower():
+                self._status("portable", "安裝桌機版後可使用自動更新")
+            else:
+                logging.exception("Update check failed")
+                self._status("error", f"更新檢查失敗；可繼續使用。按此重試（{exc}）")
         except Exception as exc:
             logging.exception("Update check failed")
             self._status("error", f"更新檢查失敗；可繼續使用。按此重試（{exc}）")
