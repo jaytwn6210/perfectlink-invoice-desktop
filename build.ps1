@@ -25,7 +25,7 @@ $wrapperWork = Join-Path $PSScriptRoot 'build/installer-wrapper'
 & $python -m PyInstaller --noconfirm --clean --onefile --windowed --name 'Perfectlink.InvoiceDesktop-win-Setup' --icon $iconResolved --add-binary "$((Resolve-Path -LiteralPath $payload).Path);." --distpath $outResolved --workpath $wrapperWork --specpath $wrapperWork (Join-Path $PSScriptRoot 'installer_launcher.py')
 if ($LASTEXITCODE -ne 0) { throw 'Folder chooser installer build failed' }
 $installer = Join-Path $OutputDir 'Perfectlink.InvoiceDesktop-win-Setup.exe'
-& $installer --verify-payload
-if ($LASTEXITCODE -ne 0) { throw 'Embedded Velopack Setup missing' }
+$payloadCheck = Start-Process -FilePath (Resolve-Path -LiteralPath $installer).Path -ArgumentList '--verify-payload' -WindowStyle Hidden -Wait -PassThru
+if ($payloadCheck.ExitCode -ne 0) { throw 'Embedded Velopack Setup missing' }
 & $python tools/check_icon.py 'dist/InvoiceDesktop/InvoiceDesktop.exe' $installer
 if ($LASTEXITCODE -ne 0) { throw 'Final installer icon verification failed' }
