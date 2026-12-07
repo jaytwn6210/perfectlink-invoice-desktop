@@ -121,7 +121,7 @@ def main() -> None:
     bridge.window = window
     window.events.loaded += bridge.check_updates
     # Private mode prevents imported workbook content entering persistent web storage.
-    webview.start(private_mode=True, gui="edgechromium")
+    webview.start(private_mode=True, gui="edgechromium", icon=str(resource_path("assets/app.ico")))
 
 
 if __name__ == "__main__":

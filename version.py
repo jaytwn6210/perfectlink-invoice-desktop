@@ -1,4 +1,4 @@
-APP_VERSION = "1.0.1"
+APP_VERSION = "1.0.2"
 APP_ID = "Perfectlink.InvoiceDesktop"
 APP_TITLE = "請款單產生器"
 # This must point to a public Releases repository for token-free mandatory updates.
