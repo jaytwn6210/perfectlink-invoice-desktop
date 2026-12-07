@@ -15,7 +15,19 @@ def main() -> None:
     with Image.open(SOURCE) as image:
         if image.width != image.height:
             raise ValueError("Icon source must be square")
-        image.convert("RGBA").save(TARGET, format="ICO", sizes=SIZES)
+        image = image.convert("RGBA")
+        visible = image.getchannel("A").point(lambda alpha: 255 if alpha >= 32 else 0).getbbox()
+        if visible is None:
+            raise ValueError("Icon source is transparent")
+        left, top, right, bottom = visible
+        side = round(max(right - left, bottom - top) * 1.10)
+        center_x = (left + right) / 2
+        center_y = (top + bottom) / 2
+        crop_left = round(center_x - side / 2)
+        crop_top = round(center_y - side / 2)
+        image.crop((crop_left, crop_top, crop_left + side, crop_top + side)).save(
+            TARGET, format="ICO", sizes=SIZES
+        )
     with Image.open(TARGET) as icon:
         actual = icon.ico.sizes()
     if not set(SIZES).issubset(actual):
