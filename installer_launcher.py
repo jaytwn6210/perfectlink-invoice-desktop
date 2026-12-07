@@ -11,6 +11,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from tkinter import filedialog, messagebox
 
+from shortcut_icon import refresh_shortcuts
 from version import APP_ID, APP_TITLE
 
 
@@ -135,6 +136,11 @@ def main() -> int:
             root.deiconify()
             messagebox.showerror("安裝失敗", f"安裝程式結束碼：{result}", parent=root)
             return
+        try:
+            refresh_shortcuts(target)
+        except (OSError, subprocess.CalledProcessError) as exc:
+            root.deiconify()
+            messagebox.showwarning("圖示更新未完成", f"程式已安裝，但無法更新快捷啟動圖示：{exc}", parent=root)
         root.destroy()
 
     tk.Button(buttons, text="取消", command=root.destroy, width=10).pack(side="right", padx=(8, 0))

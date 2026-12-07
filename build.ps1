@@ -7,7 +7,7 @@ $version = & $python -c "from version import APP_VERSION; print(APP_VERSION)"
 if ($LASTEXITCODE -ne 0) { throw 'Unable to read app version' }
 & $python tools/make_icon.py
 if ($LASTEXITCODE -ne 0) { throw 'Icon generation failed' }
-& $python -m PyInstaller --noconfirm --clean --onedir --windowed --name InvoiceDesktop --icon "assets/app.ico" --add-data "desktop/index.html;desktop" --add-data "assets/app.ico;assets" desktop_app.py
+& $python -m PyInstaller --noconfirm --clean --onedir --windowed --name InvoiceDesktop --icon "assets/app.ico" --add-data "desktop/index.html;desktop" --add-data "assets/app.ico;assets" --add-data 'tools/refresh_shortcuts.ps1;.' desktop_app.py
 if ($LASTEXITCODE -ne 0) { throw 'PyInstaller build failed' }
 & $dotnet tool restore
 if ($LASTEXITCODE -ne 0) { throw 'vpk restore failed' }
@@ -21,8 +21,9 @@ $payload = Join-Path $payloadDir 'VelopackSetup.exe'
 Copy-Item -LiteralPath (Join-Path $OutputDir 'Perfectlink.InvoiceDesktop-win-Setup.exe') -Destination $payload -Force
 $outResolved = (Resolve-Path -LiteralPath $OutputDir).Path
 $iconResolved = (Resolve-Path -LiteralPath 'assets/app.ico').Path
+$shortcutScriptResolved = (Resolve-Path -LiteralPath 'tools/refresh_shortcuts.ps1').Path
 $wrapperWork = Join-Path $PSScriptRoot 'build/installer-wrapper'
-& $python -m PyInstaller --noconfirm --clean --onefile --windowed --name 'Perfectlink.InvoiceDesktop-win-Setup' --icon $iconResolved --add-binary "$((Resolve-Path -LiteralPath $payload).Path);." --distpath $outResolved --workpath $wrapperWork --specpath $wrapperWork (Join-Path $PSScriptRoot 'installer_launcher.py')
+& $python -m PyInstaller --noconfirm --clean --onefile --windowed --name 'Perfectlink.InvoiceDesktop-win-Setup' --icon $iconResolved --add-binary "$((Resolve-Path -LiteralPath $payload).Path);." --add-data "$shortcutScriptResolved;." --distpath $outResolved --workpath $wrapperWork --specpath $wrapperWork (Join-Path $PSScriptRoot 'installer_launcher.py')
 if ($LASTEXITCODE -ne 0) { throw 'Folder chooser installer build failed' }
 $installer = Join-Path $OutputDir 'Perfectlink.InvoiceDesktop-win-Setup.exe'
 $payloadCheck = Start-Process -FilePath (Resolve-Path -LiteralPath $installer).Path -ArgumentList '--verify-payload' -WindowStyle Hidden -Wait -PassThru

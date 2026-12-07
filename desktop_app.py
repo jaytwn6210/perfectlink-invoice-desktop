@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import json
 import logging
+import subprocess
 import sys
 import threading
 from pathlib import Path
 
+from shortcut_icon import refresh_shortcuts
 from version import APP_TITLE, APP_VERSION, UPDATE_REPOSITORY
 
 
@@ -103,7 +105,16 @@ def main() -> None:
     # Velopack must process installer/update hooks before any UI startup.
     import velopack
 
-    velopack.App().run()
+    def refresh_after_update(_version) -> None:
+        executable = Path(sys.executable)
+        if executable.parent.name.lower() != "current":
+            return
+        try:
+            refresh_shortcuts(executable.parent.parent)
+        except (OSError, subprocess.CalledProcessError):
+            logging.exception("Could not refresh shortcut icons")
+
+    velopack.App().on_first_run(refresh_after_update).on_restarted(refresh_after_update).run()
 
     import webview
 
