@@ -47,6 +47,15 @@ class UpdateTests(unittest.TestCase):
         self.bridge._install_worker()
         self.assertEqual(self.last_state(), 'available')
 
+    def test_update_downloads_and_applies(self):
+        update = object()
+        self.bridge._available = update
+        self.bridge._manager = Mock()
+        self.bridge._install_worker()
+        self.bridge._manager.download_updates.assert_called_once_with(update)
+        self.bridge._manager.apply_updates_and_restart.assert_called_once_with(update)
+        self.assertEqual(self.last_state(), 'applying')
+
 
 if __name__ == '__main__':
     unittest.main()

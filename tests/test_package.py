@@ -13,7 +13,7 @@ class PackageTests(unittest.TestCase):
 
     def test_release_identity(self):
         self.assertEqual(APP_ID, 'Perfectlink.InvoiceDesktop')
-        self.assertEqual(APP_VERSION, '1.0.5')
+        self.assertEqual(APP_VERSION, '1.0.6')
         self.assertEqual(UPDATE_REPOSITORY, 'https://github.com/jaytwn6210/perfectlink-invoice-releases')
 
 

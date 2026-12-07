@@ -2792,7 +2792,10 @@ window.TPL_LITON_GEOM = {"cols":{"1":22.0,"2":33.5,"3":31.25,"4":13.125,"5":18.8
     action.textContent = status.state === 'available' ? '立即更新' : '重新檢查';
     if (locked) action.focus();
   };
-  document.addEventListener('pywebviewready', function () {
+  var bridgeBound = false;
+  function bindDesktopBridge() {
+    if (bridgeBound || !window.pywebview || !window.pywebview.api) return;
+    bridgeBound = true;
     document.getElementById('updateClose').disabled = false;
     document.getElementById('updateClose').addEventListener('click', function () {
       window.pywebview.api.close_app();
@@ -2803,7 +2806,9 @@ window.TPL_LITON_GEOM = {"cols":{"1":22.0,"2":33.5,"3":31.25,"4":13.125,"5":18.8
     document.getElementById('btnUpdate').addEventListener('click', function () {
       window.pywebview.api.check_updates();
     });
-  });
+  }
+  window.addEventListener('pywebviewready', bindDesktopBridge);
+  bindDesktopBridge();
 })();
 </script>
 </body>
