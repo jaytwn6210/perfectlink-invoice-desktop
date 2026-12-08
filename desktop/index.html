@@ -187,12 +187,34 @@ main{flex:1; display:grid; grid-template-columns:360px minmax(0,1fr); min-height
 
 
 /* 啟動版本驗證與強制更新 */
-#updateGate[hidden]{display:none}
-#updateGate{position:fixed;inset:0;z-index:1000;background:rgba(17,24,39,.72);display:grid;place-items:center;padding:24px}
-.update-dialog{width:min(460px,100%);background:#fff;border-radius:14px;padding:26px;box-shadow:0 20px 70px rgba(0,0,0,.28)}
-.update-dialog h2{font-size:20px;margin-bottom:10px}
-.update-dialog p{margin:0 0 20px;color:#4b5563;line-height:1.6;overflow-wrap:anywhere}
-.update-dialog .row{gap:10px;justify-content:flex-end}
+#updateGate[hidden],.update-dialog [hidden]{display:none!important}
+#updateGate{position:fixed;inset:0;z-index:1000;background:rgba(3,9,23,.78);backdrop-filter:blur(10px);display:grid;place-items:center;padding:24px}
+.update-dialog{position:relative;isolation:isolate;overflow:hidden;width:min(550px,100%);padding:30px;border:1px solid rgba(112,197,255,.27);border-radius:23px;background:linear-gradient(145deg,#111f3c 0%,#09152d 58%,#0a1732 100%);color:#f1f7ff;box-shadow:0 26px 80px rgba(0,0,0,.45),inset 0 1px rgba(255,255,255,.08)}
+.update-dialog::before{content:"";position:absolute;z-index:-1;inset:-130px -160px auto auto;width:360px;height:330px;border-radius:50%;background:radial-gradient(circle,rgba(0,176,255,.19),transparent 70%);pointer-events:none}
+.update-heading{display:flex;align-items:center;gap:15px;margin-bottom:18px}
+.update-symbol{display:grid;place-items:center;flex:none;width:52px;height:52px;border:1px solid rgba(100,215,255,.36);border-radius:15px;background:linear-gradient(145deg,rgba(42,166,255,.22),rgba(42,166,255,.04));color:#7cdeff;box-shadow:0 0 24px rgba(31,171,255,.12)}
+.update-eyebrow{display:block;margin-bottom:4px;color:#75cfff;font-size:10px;font-weight:700;letter-spacing:.2em}
+.update-dialog h2{margin:0;font-size:22px;font-weight:700;letter-spacing:.01em}
+.update-dialog p{margin:0 0 22px;color:#b6c7df;font-size:13px;line-height:1.65;overflow-wrap:anywhere}
+.update-progress{margin:2px 0 24px}
+.update-progress-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:10px}
+.update-phase{color:#9fdfff;font-size:12px;font-weight:600;letter-spacing:.04em}
+.update-percent{color:#f4fbff;font-size:32px;font-weight:750;font-variant-numeric:tabular-nums;line-height:1}
+.update-track{height:11px;overflow:hidden;border:1px solid rgba(131,195,255,.19);border-radius:999px;background:#1a2c4b;box-shadow:inset 0 2px 5px rgba(0,0,0,.2)}
+.update-fill{position:relative;width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#227bff,#26d6fa);box-shadow:0 0 14px rgba(35,181,255,.55);transition:width .2s ease-out}
+.update-fill::after{content:"";position:absolute;inset:0;width:45%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.48),transparent);transform:translateX(-140%)}
+.update-progress[data-state="downloading"] .update-fill::after{animation:update-shimmer 1.7s linear infinite}
+@keyframes update-shimmer{to{transform:translateX(330%)}}
+.update-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:17px}
+.update-stat{min-width:0;padding:10px 11px;border:1px solid rgba(142,191,255,.14);border-radius:10px;background:rgba(255,255,255,.035)}
+.update-stat span{display:block;margin-bottom:6px;color:#8da9c9;font-size:11px}
+.update-stat strong{display:block;overflow:hidden;color:#ebf8ff;font-size:13px;font-weight:650;font-variant-numeric:tabular-nums;text-overflow:ellipsis;white-space:nowrap}
+.update-dialog .row{gap:10px;justify-content:flex-end;padding-top:15px;border-top:1px solid rgba(142,191,255,.13)}
+.update-dialog .btn{border-color:#3a557a;color:#d7e9ff;background:rgba(255,255,255,.04)}
+.update-dialog .btn.primary{border-color:#338dff;background:linear-gradient(100deg,#2378ed,#25a8f5);color:#fff;box-shadow:0 6px 20px rgba(32,136,255,.2)}
+.update-dialog .btn.primary:hover:not(:disabled){border-color:#63b9ff;background:linear-gradient(100deg,#328bfc,#34b8ff)}
+@media(max-width:520px){.update-dialog{padding:22px}.update-stats{gap:5px}.update-stat{padding:8px}.update-stat strong{font-size:11px}}
+@media(prefers-reduced-motion:reduce){.update-fill{transition:none}.update-fill::after{animation:none}}
 </style>
 </head>
 <body>
@@ -284,8 +306,20 @@ main{flex:1; display:grid; grid-template-columns:360px minmax(0,1fr); min-height
 <div id="printArea"></div>
 <div id="updateGate" role="alertdialog" aria-modal="true" aria-labelledby="updateTitle" aria-describedby="updateMessage">
   <div class="update-dialog">
-    <h2 id="updateTitle">正在檢查最新版本</h2>
+    <div class="update-heading">
+      <span class="update-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></span>
+      <div><span class="update-eyebrow">SECURE UPDATE</span><h2 id="updateTitle">正在檢查最新版本</h2></div>
+    </div>
     <p id="updateMessage">請稍候，確認版本後才能使用請款單產生器。</p>
+    <div class="update-progress" id="updateProgress" hidden>
+      <div class="update-progress-head"><span class="update-phase" id="updatePhase">正在接收更新檔案</span><strong class="update-percent" id="updatePercent">0%</strong></div>
+      <div class="update-track" id="updateBar" role="progressbar" aria-label="更新下載進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="update-fill" id="updateFill"></div></div>
+      <div class="update-stats">
+        <div class="update-stat"><span>已下載／總容量</span><strong id="updateBytes">0 B／—</strong></div>
+        <div class="update-stat"><span>下載速度</span><strong id="updateSpeed">計算中</strong></div>
+        <div class="update-stat"><span>預估剩餘</span><strong id="updateEta">—</strong></div>
+      </div>
+    </div>
     <div class="row">
       <button class="btn" type="button" id="updateClose" disabled>關閉程式</button>
       <button class="btn primary" type="button" id="updateAction" disabled>檢查中…</button>
@@ -2772,10 +2806,62 @@ window.TPL_LITON_GEOM = {"cols":{"1":22.0,"2":33.5,"3":31.25,"4":13.125,"5":18.8
       next(e.target, e.shiftKey ? -1 : 1);
     }
   });
+  function updateBytesText(value) {
+    var bytes = Math.max(0, Number(value) || 0);
+    if (bytes < 1024) return Math.round(bytes) + ' B';
+    if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KiB';
+    if (bytes < 1073741824) return (bytes / 1048576).toFixed(1) + ' MiB';
+    return (bytes / 1073741824).toFixed(2) + ' GiB';
+  }
+  function updateEtaText(value) {
+    if (value == null || !Number.isFinite(Number(value))) return '—';
+    var seconds = Math.max(0, Math.ceil(Number(value)));
+    if (seconds === 0) return '即將完成';
+    if (seconds < 60) return seconds + ' 秒';
+    if (seconds < 3600) return Math.floor(seconds / 60) + ' 分 ' + (seconds % 60) + ' 秒';
+    return Math.floor(seconds / 3600) + ' 小時 ' + Math.floor(seconds % 3600 / 60) + ' 分';
+  }
+  var desktopUpdateState = 'checking';
+  window.setDesktopDownloadProgress = function (data) {
+    if (desktopUpdateState !== 'downloading' && desktopUpdateState !== 'verifying') return;
+    var total = Math.max(0, Number(data.total_bytes) || 0);
+    var downloaded = Math.min(total, Math.max(0, Number(data.downloaded_bytes) || 0));
+    var percent = total ? Math.min(100, downloaded / total * 100) : 0;
+    if (downloaded < total) percent = Math.min(percent, 99.9);
+    document.getElementById('updatePercent').textContent = percent.toFixed(1) + '%';
+    document.getElementById('updateFill').style.width = percent + '%';
+    document.getElementById('updateBar').setAttribute('aria-valuenow', percent.toFixed(1));
+    document.getElementById('updateBytes').textContent = updateBytesText(downloaded) + '／' + (total ? updateBytesText(total) : '—');
+    document.getElementById('updateSpeed').textContent = desktopUpdateState === 'verifying' ? '—' :
+      (data.speed_bps > 0 ? updateBytesText(data.speed_bps) + '/秒' : downloaded ? '0 B/秒' : '計算中');
+    document.getElementById('updateEta').textContent = desktopUpdateState === 'verifying' ? '—' : updateEtaText(data.eta_seconds);
+  };
   window.setDesktopUpdateStatus = function (status) {
+    desktopUpdateState = status.state;
     var locked = status.state !== 'current';
     var gate = document.getElementById('updateGate');
     var action = document.getElementById('updateAction');
+    var progress = document.getElementById('updateProgress');
+    var busy = status.state === 'downloading' || status.state === 'verifying' || status.state === 'applying';
+    progress.hidden = !busy;
+    progress.dataset.state = status.state;
+    if (status.state === 'downloading') {
+      document.getElementById('updatePhase').textContent = '正在接收更新檔案';
+      document.getElementById('updatePercent').textContent = '0.0%';
+      document.getElementById('updateFill').style.width = '0%';
+      document.getElementById('updateBar').setAttribute('aria-valuenow', '0');
+      document.getElementById('updateBytes').textContent = '0 B／—';
+      document.getElementById('updateSpeed').textContent = '計算中';
+      document.getElementById('updateEta').textContent = '—';
+    } else if (status.state === 'verifying') {
+      document.getElementById('updatePhase').textContent = '正在驗證檔案';
+      document.getElementById('updateSpeed').textContent = '—';
+      document.getElementById('updateEta').textContent = '—';
+    } else if (status.state === 'applying') {
+      document.getElementById('updatePhase').textContent = '正在安裝更新';
+      document.getElementById('updateSpeed').textContent = '—';
+      document.getElementById('updateEta').textContent = '—';
+    }
     document.querySelector('.topbar').inert = locked;
     document.querySelector('main').inert = locked;
     gate.hidden = !locked;
@@ -2784,11 +2870,11 @@ window.TPL_LITON_GEOM = {"cols":{"1":22.0,"2":33.5,"3":31.25,"4":13.125,"5":18.8
     document.getElementById('btnUpdate').textContent = '檢查更新';
     var titles = {checking:'正在檢查最新版本', available:'必須更新才能使用',
       error:'無法確認最新版本', portable:'請安裝正式桌機版',
-      downloading:'正在下載更新', applying:'正在安裝更新'};
+      downloading:'正在下載更新', verifying:'正在驗證檔案', applying:'正在安裝更新'};
     document.getElementById('updateTitle').textContent = titles[status.state] || '版本檢查';
-    action.hidden = status.state === 'portable';
+    action.hidden = status.state === 'portable' || busy;
     action.disabled = status.state === 'checking' || status.state === 'downloading' ||
-      status.state === 'applying' || status.state === 'portable';
+      status.state === 'verifying' || status.state === 'applying' || status.state === 'portable';
     action.textContent = status.state === 'available' ? '立即更新' : '重新檢查';
     if (locked) action.focus();
   };

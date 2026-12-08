@@ -7,8 +7,10 @@ import logging
 import subprocess
 import sys
 import threading
+import time
 from pathlib import Path
 
+from download_progress import DownloadProgressMeter
 from shortcut_icon import refresh_shortcuts
 from version import APP_TITLE, APP_VERSION, UPDATE_REPOSITORY
 
@@ -19,8 +21,9 @@ def resource_path(name: str) -> Path:
 
 
 class UpdateBridge:
-    def __init__(self) -> None:
+    def __init__(self, package_dir: Path | None = None) -> None:
         self.window = None
+        self.package_dir = package_dir or Path(sys.executable).resolve().parent.parent / "packages"
         self._lock = threading.Lock()
         self._checking = False
         self._available = None
@@ -31,13 +34,20 @@ class UpdateBridge:
             payload = json.dumps({"state": state, "message": message, "version": APP_VERSION}, ensure_ascii=False)
             self.window.evaluate_js(f"window.setDesktopUpdateStatus({payload})")
 
+    def _progress(self, snapshot: dict[str, int | float | None]) -> None:
+        if self.window is not None:
+            payload = json.dumps(snapshot)
+            self.window.evaluate_js(f"window.setDesktopDownloadProgress({payload})")
+
     def _source(self):
         import velopack
 
         if not UPDATE_REPOSITORY:
             raise RuntimeError("尚未設定更新儲存庫")
+        # Full packages keep the displayed byte count equal to the actual download.
         return velopack.UpdateManager(
-            velopack.HttpSource(f"{UPDATE_REPOSITORY.rstrip('/')}/releases/latest/download")
+            velopack.HttpSource(f"{UPDATE_REPOSITORY.rstrip('/')}/releases/latest/download"),
+            options=velopack.UpdateOptions(False, -1),
         )
 
     def _download_source(self):
@@ -46,7 +56,8 @@ class UpdateBridge:
         # Resolve the package by filename across releases if a newer release
         # appears between checking the feed and downloading the update.
         return velopack.UpdateManager(
-            velopack.GithubSource(UPDATE_REPOSITORY, None, False)
+            velopack.GithubSource(UPDATE_REPOSITORY, None, False),
+            options=velopack.UpdateOptions(False, -1),
         )
 
     def check_updates(self) -> None:
@@ -97,13 +108,55 @@ class UpdateBridge:
         if self.window is not None:
             self.window.destroy()
 
-    def _install_worker(self) -> None:
+    def _monitor_download(
+        self,
+        meter: DownloadProgressMeter,
+        stop: threading.Event,
+        wake: threading.Event,
+    ) -> None:
+        last_sent = 0.0
+        verifying = False
         try:
+            while not stop.is_set():
+                snapshot = meter.sample()
+                now = time.monotonic()
+                complete = snapshot["downloaded_bytes"] == snapshot["total_bytes"]
+                if now - last_sent >= 0.18 or (complete and not verifying):
+                    self._progress(snapshot)
+                    last_sent = now
+                if complete and not verifying:
+                    verifying = True
+                    self._status("verifying", "下載完成，正在驗證檔案…")
+                wake.wait(0.15)
+                wake.clear()
+        except Exception:
+            logging.exception("Could not display download progress")
+
+    def _install_worker(self) -> None:
+        stop = threading.Event()
+        wake = threading.Event()
+        monitor = None
+        try:
+            asset = self._available.TargetFullRelease
+            meter = DownloadProgressMeter(self.package_dir, asset.FileName, asset.Size)
             self._status("downloading", "正在下載更新…")
-            self._manager.download_updates(self._available)
+            self._progress(meter.sample())
+            monitor = threading.Thread(
+                target=self._monitor_download, args=(meter, stop, wake), daemon=True
+            )
+            monitor.start()
+            self._manager.download_updates(self._available, lambda _percent: wake.set())
+            stop.set()
+            wake.set()
+            monitor.join()
+            self._progress(meter.sample())
             self._status("applying", "正在安裝更新並重新啟動…")
             self._manager.apply_updates_and_restart(self._available)
         except Exception as exc:
+            stop.set()
+            wake.set()
+            if monitor is not None and monitor.is_alive():
+                monitor.join()
             logging.exception("Update installation failed")
             self._status("available", f"更新失敗。請重試，或關閉程式。（{exc}）")
         finally:
