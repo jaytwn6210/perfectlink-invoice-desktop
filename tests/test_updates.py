@@ -13,7 +13,7 @@ class UpdateTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.package_dir = Path(self.temp.name)
         self.bridge = UpdateBridge(package_dir=self.package_dir)
-        self.bridge.window = Mock()
+        self.bridge._window = Mock()
 
     def tearDown(self):
         self.temp.cleanup()
@@ -21,8 +21,13 @@ class UpdateTests(unittest.TestCase):
     def update_info(self):
         return SimpleNamespace(TargetFullRelease=SimpleNamespace(FileName='test.nupkg', Size=100))
 
+    def test_js_bridge_exposes_only_methods(self):
+        public_data = [name for name in dir(self.bridge)
+                       if not name.startswith('_') and not callable(getattr(self.bridge, name))]
+        self.assertEqual(public_data, [])
+
     def last_state(self):
-        script = self.bridge.window.evaluate_js.call_args.args[0]
+        script = self.bridge._window.evaluate_js.call_args.args[0]
         return json.loads(script.removeprefix('window.setDesktopUpdateStatus(').removesuffix(')'))['state']
 
     def test_current_version(self):
@@ -82,7 +87,7 @@ class UpdateTests(unittest.TestCase):
         self.bridge._manager.download_updates.assert_called_once_with(update, ANY)
         self.bridge._manager.apply_updates_and_restart.assert_called_once_with(update)
         self.assertEqual(self.last_state(), 'applying')
-        progress_calls = [call.args[0] for call in self.bridge.window.evaluate_js.call_args_list
+        progress_calls = [call.args[0] for call in self.bridge._window.evaluate_js.call_args_list
                           if call.args[0].startswith('window.setDesktopDownloadProgress(')]
         self.assertTrue(progress_calls)
         progress = json.loads(progress_calls[-1].removeprefix('window.setDesktopDownloadProgress(').removesuffix(')'))

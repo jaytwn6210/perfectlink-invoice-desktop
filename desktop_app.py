@@ -22,22 +22,24 @@ def resource_path(name: str) -> Path:
 
 class UpdateBridge:
     def __init__(self, package_dir: Path | None = None) -> None:
-        self.window = None
-        self.package_dir = package_dir or Path(sys.executable).resolve().parent.parent / "packages"
+        # pywebview recursively exposes public attributes of js_api objects.
+        # Keep the Window and filesystem state private so bridge setup stays fast.
+        self._window = None
+        self._package_dir = package_dir or Path(sys.executable).resolve().parent.parent / "packages"
         self._lock = threading.Lock()
         self._checking = False
         self._available = None
         self._manager = None
 
     def _status(self, state: str, message: str) -> None:
-        if self.window is not None:
+        if self._window is not None:
             payload = json.dumps({"state": state, "message": message, "version": APP_VERSION}, ensure_ascii=False)
-            self.window.evaluate_js(f"window.setDesktopUpdateStatus({payload})")
+            self._window.evaluate_js(f"window.setDesktopUpdateStatus({payload})")
 
     def _progress(self, snapshot: dict[str, int | float | None]) -> None:
-        if self.window is not None:
+        if self._window is not None:
             payload = json.dumps(snapshot)
-            self.window.evaluate_js(f"window.setDesktopDownloadProgress({payload})")
+            self._window.evaluate_js(f"window.setDesktopDownloadProgress({payload})")
 
     def _source(self):
         import velopack
@@ -105,8 +107,8 @@ class UpdateBridge:
         threading.Thread(target=self._install_worker, daemon=True).start()
 
     def close_app(self) -> None:
-        if self.window is not None:
-            self.window.destroy()
+        if self._window is not None:
+            self._window.destroy()
 
     def _monitor_download(
         self,
@@ -138,7 +140,7 @@ class UpdateBridge:
         monitor = None
         try:
             asset = self._available.TargetFullRelease
-            meter = DownloadProgressMeter(self.package_dir, asset.FileName, asset.Size)
+            meter = DownloadProgressMeter(self._package_dir, asset.FileName, asset.Size)
             self._status("downloading", "正在下載更新…")
             self._progress(meter.sample())
             monitor = threading.Thread(
@@ -192,7 +194,7 @@ def main() -> None:
         min_size=(1000, 650),
         text_select=True,
     )
-    bridge.window = window
+    bridge._window = window
     window.events.loaded += bridge.check_updates
     # Private mode prevents imported workbook content entering persistent web storage.
     webview.start(private_mode=True, gui="edgechromium", icon=str(resource_path("assets/app.ico")))
