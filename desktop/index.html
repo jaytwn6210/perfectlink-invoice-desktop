@@ -8,6 +8,7 @@
 :root{
   --bg:#eef0f4; --panel:#fff; --ink:#16181d; --muted:#6b7280; --line:#e3e6ec;
   --accent:#2563eb; --accent-soft:#eaf0ff; --radius:12px;
+  --hover-glow-rgb:37,99,235; --hover-border:var(--accent);
 }
 *{box-sizing:border-box}
 html,body{height:100%}
@@ -35,12 +36,10 @@ h1,h2{margin:0}
 
 .btn{
   border:1px solid var(--line); background:#fff; border-radius:8px;
-  padding:8px 14px; font-size:13px; transition:.15s; white-space:nowrap;
+  padding:8px 14px; font-size:13px; white-space:nowrap;
 }
-.btn:hover:not(:disabled){border-color:#c8ccd6; background:#fafbfc}
 .btn:disabled{opacity:.45; cursor:not-allowed}
 .btn.primary{background:var(--accent); border-color:var(--accent); color:#fff}
-.btn.primary:hover:not(:disabled){background:#1d4fd4; border-color:#1d4fd4}
 .btn.ghost{background:transparent}
 .btn.small{padding:7px 12px; font-size:12.5px}
 .btn.tiny{padding:5px 10px; font-size:12px}
@@ -62,7 +61,7 @@ main{flex:1; display:grid; grid-template-columns:360px minmax(0,1fr); min-height
 .dropzone{
   border:1.5px dashed #cfd5e0; border-radius:10px; padding:18px 14px; text-align:center;
   display:flex; flex-direction:column; align-items:center; gap:6px; color:var(--muted);
-  transition:.15s; background:#fbfcfe;
+  background:#fbfcfe;
 }
 .dropzone strong{color:var(--ink); font-size:13px}
 .dropzone span{font-size:11.5px}
@@ -94,9 +93,8 @@ main{flex:1; display:grid; grid-template-columns:360px minmax(0,1fr); min-height
   grid-template-areas:"chip num amt" ". meta meta";
   gap:1px 10px; align-items:center;
   padding:8px 10px; border-radius:9px; border:1px solid transparent;
-  cursor:pointer; transition:.12s;
+  cursor:pointer;
 }
-.grp:hover{background:#f4f6fa}
 .grp.on{background:var(--accent-soft); border-color:#c9d8ff}
 .chip{grid-area:chip; width:20px; height:20px; border-radius:6px; border:1px solid rgba(0,0,0,.14)}
 .gnum{grid-area:num; min-width:0; font-size:13px; font-weight:600; color:var(--ink)}
@@ -118,10 +116,9 @@ main{flex:1; display:grid; grid-template-columns:360px minmax(0,1fr); min-height
 .tpl{
   flex:1; display:flex; align-items:center; justify-content:center; gap:5px;
   padding:7px 4px; border:1px solid var(--line); border-radius:8px; background:#fff;
-  font-size:12.5px; color:var(--muted); cursor:pointer; transition:.12s; user-select:none;
+  font-size:12.5px; color:var(--muted); cursor:pointer; user-select:none;
 }
 .tpl input{position:absolute; width:1px; height:1px; opacity:0}
-.tpl:hover{border-color:#b9c6e2; color:var(--ink)}
 .tpl.on{border-color:var(--accent); background:var(--accent-soft); color:#1b4fd8; font-weight:600}
 .tb-hint{font-size:11.5px; color:#9aa1ad}
 .toolbar-fields{display:flex; align-items:center; gap:6px; flex-wrap:wrap}
@@ -133,6 +130,15 @@ main{flex:1; display:grid; grid-template-columns:360px minmax(0,1fr); min-height
 .zoom{display:flex; align-items:center; gap:8px; font-size:12px; color:var(--muted)}
 .zoom input{width:96px}
 .zoom output{width:38px; text-align:right; font-variant-numeric:tabular-nums}
+
+/* 盒狀元件共用的主題色邊框與柔和光暈；只變更繪製屬性。 */
+:is(.card,.btn,.tpl,.dropzone:not(.locked),.field input,.field select,.toolbar-fields input,.grp){
+  transition:border-color 200ms ease,box-shadow 200ms ease;
+}
+:is(.card,.btn:not(:disabled),.tpl,.dropzone:not(.locked),.field input:not(:disabled),.field select:not(:disabled),.toolbar-fields input:not(:disabled),.grp):hover{
+  border-color:var(--hover-border);
+  box-shadow:0 0 0 3px rgba(var(--hover-glow-rgb),.12),0 0 14px rgba(var(--hover-glow-rgb),.2);
+}
 
 .stage-scroll{
   flex:1; min-height:0; overflow:auto; padding:24px;
@@ -189,7 +195,7 @@ main{flex:1; display:grid; grid-template-columns:360px minmax(0,1fr); min-height
 /* 啟動版本驗證與強制更新 */
 #updateGate[hidden],.update-dialog [hidden]{display:none!important}
 #updateGate{position:fixed;inset:0;z-index:1000;background:rgba(3,9,23,.78);backdrop-filter:blur(10px);display:grid;place-items:center;padding:24px}
-.update-dialog{position:relative;isolation:isolate;overflow:hidden;width:min(550px,100%);padding:30px;border:1px solid rgba(112,197,255,.27);border-radius:23px;background:linear-gradient(145deg,#111f3c 0%,#09152d 58%,#0a1732 100%);color:#f1f7ff;box-shadow:0 26px 80px rgba(0,0,0,.45),inset 0 1px rgba(255,255,255,.08)}
+.update-dialog{--hover-glow-rgb:100,185,255;--hover-border:#63b9ff;position:relative;isolation:isolate;overflow:hidden;width:min(550px,100%);padding:30px;border:1px solid rgba(112,197,255,.27);border-radius:23px;background:linear-gradient(145deg,#111f3c 0%,#09152d 58%,#0a1732 100%);color:#f1f7ff;box-shadow:0 26px 80px rgba(0,0,0,.45),inset 0 1px rgba(255,255,255,.08)}
 .update-dialog::before{content:"";position:absolute;z-index:-1;inset:-130px -160px auto auto;width:360px;height:330px;border-radius:50%;background:radial-gradient(circle,rgba(0,176,255,.19),transparent 70%);pointer-events:none}
 .update-heading{display:flex;align-items:center;gap:15px;margin-bottom:18px}
 .update-symbol{display:grid;place-items:center;flex:none;width:52px;height:52px;border:1px solid rgba(100,215,255,.36);border-radius:15px;background:linear-gradient(145deg,rgba(42,166,255,.22),rgba(42,166,255,.04));color:#7cdeff;box-shadow:0 0 24px rgba(31,171,255,.12)}
@@ -212,9 +218,10 @@ main{flex:1; display:grid; grid-template-columns:360px minmax(0,1fr); min-height
 .update-dialog .row{gap:10px;justify-content:flex-end;padding-top:15px;border-top:1px solid rgba(142,191,255,.13)}
 .update-dialog .btn{border-color:#3a557a;color:#d7e9ff;background:rgba(255,255,255,.04)}
 .update-dialog .btn.primary{border-color:#338dff;background:linear-gradient(100deg,#2378ed,#25a8f5);color:#fff;box-shadow:0 6px 20px rgba(32,136,255,.2)}
-.update-dialog .btn.primary:hover:not(:disabled){border-color:#63b9ff;background:linear-gradient(100deg,#328bfc,#34b8ff)}
+.update-dialog .btn:hover:not(:disabled){border-color:var(--hover-border);box-shadow:0 0 0 3px rgba(var(--hover-glow-rgb),.12),0 0 14px rgba(var(--hover-glow-rgb),.2)}
+.update-dialog .btn.primary:hover:not(:disabled){border-color:var(--hover-border);box-shadow:0 6px 20px rgba(32,136,255,.2),0 0 0 3px rgba(var(--hover-glow-rgb),.12),0 0 14px rgba(var(--hover-glow-rgb),.2)}
 @media(max-width:520px){.update-dialog{padding:22px}.update-stats{gap:5px}.update-stat{padding:8px}.update-stat strong{font-size:11px}}
-@media(prefers-reduced-motion:reduce){.update-fill{transition:none}.update-fill::after{animation:none}}
+@media(prefers-reduced-motion:reduce){.update-fill{transition:none}.update-fill::after{animation:none}:is(.card,.btn,.tpl,.dropzone,.field input,.field select,.toolbar-fields input,.grp){transition:none}}
 </style>
 </head>
 <body>
