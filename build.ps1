@@ -7,8 +7,9 @@ $version = & $python -c "from version import APP_VERSION; print(APP_VERSION)"
 if ($LASTEXITCODE -ne 0) { throw 'Unable to read app version' }
 $appId = & $python -c "from version import APP_ID; print(APP_ID)"
 if ($LASTEXITCODE -ne 0) { throw 'Unable to read app ID' }
-$appTitle = & $python -c "from version import APP_TITLE; print(APP_TITLE)"
+$appTitleJson = & $python -c "import json; from version import APP_TITLE; print(json.dumps(APP_TITLE))"
 if ($LASTEXITCODE -ne 0) { throw 'Unable to read app title' }
+$appTitle = $appTitleJson | ConvertFrom-Json
 $setupName = "$appId-win-Setup.exe"
 & $python tools/make_icon.py
 if ($LASTEXITCODE -ne 0) { throw 'Icon generation failed' }
