@@ -12,9 +12,9 @@ class PackageTests(unittest.TestCase):
         self.assertIn('AUTO_ADVANCE_MS = 1000', html)
 
     def test_release_identity(self):
-        self.assertEqual(APP_ID, 'Perfectlink.InvoiceDesktop')
-        self.assertEqual(APP_VERSION, '1.0.10')
-        self.assertEqual(UPDATE_REPOSITORY, 'https://github.com/jaytwn6210/perfectlink-invoice-releases')
+        self.assertEqual(APP_ID, 'Perfectlink.InvoiceWorkflow')
+        self.assertEqual(APP_VERSION, '1.0.1')
+        self.assertEqual(UPDATE_REPOSITORY, 'https://github.com/jaytwn6210/perfectlink-invoice-desktop')
 
 
 if __name__ == '__main__':

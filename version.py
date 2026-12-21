@@ -1,5 +1,5 @@
-APP_VERSION = "1.0.10"
-APP_ID = "Perfectlink.InvoiceDesktop"
-APP_TITLE = "請款單產生器"
-# This must point to a public Releases repository for token-free mandatory updates.
-UPDATE_REPOSITORY = "https://github.com/jaytwn6210/perfectlink-invoice-releases"
+APP_VERSION = "1.0.1"
+APP_ID = "Perfectlink.InvoiceWorkflow"
+APP_TITLE = "請款單產生器｜整合流程"
+# This repository contains only the integrated workflow release channel.
+UPDATE_REPOSITORY = "https://github.com/jaytwn6210/perfectlink-invoice-desktop"

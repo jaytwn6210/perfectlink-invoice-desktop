@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>合約資料擷取</title>
+  <style>
+    :root{font-family:"Microsoft JhengHei","Noto Sans TC",sans-serif;color:#203147;background:#f4f7fb;--prep-hover-border:#4195d3;--prep-hover-glow:#4195d32e}
+    *{box-sizing:border-box}body{margin:0}
+    header{display:flex;align-items:center;gap:18px;background:#f4f7fb;color:#203147;border-bottom:1px solid #dce5ee;padding:7px max(20px,calc((100vw - 1120px)/2))}
+    .company-header{display:block;width:190px;height:auto;flex:none;mix-blend-mode:multiply}
+    h1{font-size:22px;margin:0}main{max-width:1120px;margin:22px auto;padding:0 20px 34px}
+    .setup-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+    .card{background:#fff;border:1px solid #dce5ee;border-radius:12px;margin-bottom:16px;box-shadow:0 3px 12px #1c426609}
+    .card-body{padding:0 22px 22px}.card:not(details){padding-top:22px}
+    .card h2{font-size:19px;margin:0 0 14px}
+    summary{list-style:none;display:flex;align-items:center;gap:12px;padding:20px 22px;cursor:pointer}
+    summary::-webkit-details-marker{display:none}
+    summary:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid #8fc2f4;outline-offset:2px}
+    .step{display:grid;place-items:center;width:32px;height:32px;flex:none;background:#e1f3f4;color:#117b83;border-radius:8px;font-weight:700}
+    .summary-text{display:grid;gap:4px;flex:1}.summary-text strong{font-size:18px}.summary-text small,.hint{color:#687789;font-size:12px;line-height:1.5}
+    .chevron{border:1px solid #cfdae6;border-radius:8px;width:36px;height:36px;display:grid;place-items:center;color:#5b6e81}
+    details[open] .chevron{transform:rotate(180deg)}
+    label{display:block;font-weight:700;font-size:14px;margin:10px 0}
+    input:not([type=checkbox]),select,textarea{display:block;width:100%;margin-top:7px;padding:10px;border:1px solid #b9c9d8;border-radius:7px;background:#fff;color:inherit;font:inherit}
+    input[readonly]{background:#f7f9fc}textarea{min-height:44px;resize:none}
+    #contracts{width:calc(11ch + 32px);max-width:100%;min-height:44px;height:44px;padding:9px 14px;line-height:24px;font-family:Arial,sans-serif;white-space:pre;overflow-wrap:normal;word-break:normal;overflow:hidden}
+    .row{display:flex;align-items:end;gap:9px}.row>*:first-child{flex:1;min-width:0}
+    button{border:0;border-radius:7px;background:#176ab0;color:#fff;padding:10px 15px;font:inherit;cursor:pointer;white-space:nowrap}
+    button.secondary{background:#e6f0fa;color:#175e98}button:disabled{background:#cbd5df;color:#66788a;cursor:not-allowed}
+    .column-list{display:grid;gap:8px;margin:12px 0}.column-row{display:flex;gap:8px}.column-row select,.column-row input{margin:0}
+    .fixed{border:1px solid #dce5ee;border-radius:7px;padding:10px}
+    .status{min-height:20px;color:#476179;font-size:13px;margin:12px 0 0}.status.error{color:#b22424}
+    .toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:13px}
+    .table-wrap{overflow-x:auto}.result-table{border-collapse:collapse;min-width:780px;width:100%}
+    .result-table th,.result-table td{border:1px solid #c9d6e3;padding:10px;text-align:left;white-space:nowrap}
+    .result-table th{background:#eaf2fb}.result-table td{background:white}
+    .source-dialog{width:min(620px,calc(100vw - 28px));max-height:80vh;padding:0;border:1px solid #d2deea;border-radius:14px;background:#fff;color:#203147;box-shadow:0 24px 70px #07111d66}
+    .source-dialog::backdrop{background:#07111dbb;backdrop-filter:blur(3px)}
+    .dialog-head{display:flex;align-items:start;justify-content:space-between;gap:14px;padding:20px 20px 8px}
+    .dialog-head h2{font-size:18px;margin:0 0 4px}.dialog-head p{font-size:12px;color:#62758a;margin:0}
+    .dialog-head button{background:transparent;color:#40566d;font-size:22px;padding:0 6px}
+    .dialog-content{padding:10px 20px 20px}
+    .source-dialog input{background:#fff;color:#203147;border-color:#b9c9d8}
+    .file-list{margin-top:14px;max-height:44vh;overflow:auto;border:1px solid #d6e0ea;border-radius:9px}
+    .file-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;background:transparent;border-radius:0;border-bottom:1px solid #d6e0ea;color:#203147;white-space:normal}
+    .file-row:last-child{border-bottom:0}
+    .file-name{flex:1;overflow-wrap:anywhere}.file-empty{padding:22px;color:#62758a}
+    .source-dialog{--prep-hover-border:#4195d3;--prep-hover-glow:#4195d32e}
+    .card,.fixed,input:not([type=checkbox]),select,textarea,.file-list,button{transition:border-color .2s ease,box-shadow .2s ease}
+    .card:hover{border-color:var(--prep-hover-border);box-shadow:0 3px 12px #1c426609,0 0 0 3px var(--prep-hover-glow)}
+    .fixed:hover,.file-list:hover,input:not([type=checkbox]):hover,select:hover,textarea:hover{border-color:var(--prep-hover-border);box-shadow:0 0 0 3px var(--prep-hover-glow)}
+    button:not(:disabled):hover{box-shadow:inset 0 0 0 1px var(--prep-hover-border),0 0 0 3px var(--prep-hover-glow)}
+    .source-dialog .file-row:not(:disabled):hover{border-color:var(--prep-hover-border)}
+    @media(prefers-reduced-motion:reduce){.card,.fixed,input:not([type=checkbox]),select,textarea,.file-list,button{transition:none}}
+    @media(max-width:700px){.setup-grid{grid-template-columns:1fr}}
+    @media(max-width:520px){header{gap:10px}.company-header{width:150px}h1{font-size:18px}}
+  </style>
+</head>
+<body>
+  <header><img class="company-header" src="company_header.png" alt="博翰國際股份有限公司 Perfectlink International Corp."><h1>合約資料擷取</h1></header>
+  <dialog id="sourceDialog" class="source-dialog" aria-labelledby="sourceDialogTitle">
+    <div class="dialog-head"><div><h2 id="sourceDialogTitle">選擇來源 Excel</h2><p>選擇資料夾中的檔名後，只會記錄路徑，不會開啟檔案。</p></div><button id="closeSourceDialog" type="button" aria-label="關閉">×</button></div>
+    <div class="dialog-content"><input id="selectedFolder" readonly aria-label="已選資料夾"><input id="sourceSearch" type="search" placeholder="搜尋檔名" aria-label="搜尋檔名"><div id="sourceFileList" class="file-list"></div></div>
+  </dialog>
+  <main>
+    <div class="setup-grid">
+      <details class="card" open>
+        <summary><span class="step">01</span><span class="summary-text"><strong>來源檔設定</strong><small>指定 Excel 與開啟密碼</small></span><span class="chevron" aria-hidden="true">⌄</span></summary>
+        <div class="card-body">
+          <div class="row"><label>來源 Excel 檔案<input id="sourcePath" readonly placeholder="請先選資料夾，再選擇來源檔"></label><button id="chooseSource" class="secondary" type="button">選擇資料夾與檔案</button></div>
+          <p class="hint">先選擇資料夾，接著會從該資料夾開啟 Excel 檔案選擇視窗。</p>
+          <label>檔案開啟密碼<input id="sourcePassword" class="prep-input" type="password" autocomplete="off" placeholder="輸入開啟密碼"></label>
+          <div class="toolbar"><button id="showPassword" class="secondary" type="button">顯示密碼</button><button id="inspectSource" type="button">讀取來源欄位</button></div>
+          <p id="sourceStatus" class="status" role="status"></p>
+        </div>
+      </details>
+      <details class="card" open>
+        <summary><span class="step">02</span><span class="summary-text"><strong>選擇擷取欄位</strong><small>選擇來源欄位與匯出內容</small></span><span class="chevron" aria-hidden="true">⌄</span></summary>
+        <div class="card-body">
+          <p class="hint">預設 5 個來源欄位；可更換或新增。Contract No 固定保留。</p>
+          <div class="fixed">☑ Contract No</div>
+          <div id="columnList" class="column-list"></div>
+          <button id="addColumn" class="secondary" type="button">＋ 新增來源欄位</button>
+        </div>
+      </details>
+    </div>
+    <section class="card"><div class="card-body">
+      <h2>3. Contract No</h2>
+      <label>合約號碼<textarea id="contracts" class="prep-input" data-no-auto-advance="true" rows="1" wrap="off" spellcheck="false" placeholder="例如：C0012607279"></textarea></label>
+      <p class="hint">每列一筆；可手動輸入或從 Excel 貼上多筆合約號碼。</p>
+      <p id="contractCount" class="hint">目前 0 筆</p>
+      <div class="toolbar"><button id="extract" type="button">擷取資料</button><button id="export" type="button" disabled>匯出 Excel</button></div>
+      <p id="extractStatus" class="status" role="status"></p>
+      <p id="exportStatus" class="status" role="status"></p>
+    </div></section>
+    <section class="card"><div class="card-body">
+      <h2>4. 擷取結果</h2>
+      <p class="hint">合約原幣金額匯出為 Total Amt$；Number、Remark、Address 留空，欄寬為 21、31、91。同一 Contract No 有多列時，這四欄會縱向合併；Contract No 與 Model 以單行顯示。</p>
+      <div class="table-wrap"><table class="result-table"><thead id="resultHead"></thead><tbody id="resultBody"></tbody></table></div>
+    </div></section>
+  </main>
+  <script src="prep.js"></script>
+</body>
+</html>

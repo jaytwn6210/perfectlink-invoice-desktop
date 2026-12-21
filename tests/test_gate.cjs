@@ -8,8 +8,9 @@ assert.match(html, /<main inert>/);
 const scripts = [...html.matchAll(/<script(?: [^>]*)?>([\s\S]*?)<\/script>/g)];
 const elements = Object.fromEntries(
   ['updateGate', 'updateAction', 'updateClose', 'updateTitle', 'updateMessage',
-    'desktopVersion', 'btnUpdate', 'updateProgress', 'updatePhase', 'updatePercent',
-    'updateFill', 'updateBar', 'updateBytes', 'updateSpeed', 'updateEta'].map(id => [id, {
+    'desktopVersion', 'latestVersion', 'btnUpdate', 'updateProgress', 'updatePhase', 'updatePercent',
+    'updateFill', 'updateBar', 'updateBytes', 'updateSpeed', 'updateEta',
+    'workflowTabs', 'prepView'].map(id => [id, {
       focus() {},
       style: {},
       dataset: {},
@@ -46,13 +47,16 @@ assert.equal(updateCalls, 1, '立即更新應呼叫 Python API');
 assert.equal(closeCalls, 1);
 assert.equal(checkCalls, 1);
 function state(name, expectedLocked) {
-  window.setDesktopUpdateStatus({state: name, message: name, version: '1.0.1'});
+  window.setDesktopUpdateStatus({state: name, message: name, version: '1.0.1', latest_version: name === 'available' ? '1.0.2' : name === 'current' ? '1.0.1' : null});
   assert.equal(main.inert, expectedLocked, name);
   assert.equal(topbar.inert, expectedLocked, name);
+  assert.equal(elements.workflowTabs.inert, expectedLocked, name);
+  assert.equal(elements.prepView.inert, expectedLocked, name);
   assert.equal(elements.updateGate.hidden, !expectedLocked, name);
 }
 state('checking', true);
 state('available', true);
+assert.equal(elements.latestVersion.textContent, '最新版本：v1.0.2');
 state('error', true);
 state('downloading', true);
 assert.equal(elements.updateProgress.hidden, false);
@@ -72,5 +76,6 @@ state('applying', true);
 assert.equal(elements.updatePhase.textContent, '正在安裝更新');
 state('portable', true);
 state('current', false);
+assert.equal(elements.latestVersion.textContent, '最新版本：v1.0.1');
 assert.equal(elements.updateProgress.hidden, true);
 console.log('Mandatory update gate states OK');

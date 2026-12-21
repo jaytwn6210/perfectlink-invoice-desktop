@@ -222,9 +222,28 @@ main{flex:1; display:grid; grid-template-columns:360px minmax(0,1fr); min-height
 .update-dialog .btn.primary:hover:not(:disabled){border-color:var(--hover-border);box-shadow:0 6px 20px rgba(32,136,255,.2),0 0 0 3px rgba(var(--hover-glow-rgb),.12),0 0 14px rgba(var(--hover-glow-rgb),.2)}
 @media(max-width:520px){.update-dialog{padding:22px}.update-stats{gap:5px}.update-stat{padding:8px}.update-stat strong{font-size:11px}}
 @media(prefers-reduced-motion:reduce){.update-fill{transition:none}.update-fill::after{animation:none}:is(.card,.btn,.tpl,.dropzone,.field input,.field select,.toolbar-fields input,.grp){transition:none}}
+.workflow-tabs{display:flex;align-items:center;gap:8px;padding:8px 18px;background:#163f6c;flex:none}
+.workflow-tabs button{border:1px solid #7599bc;border-radius:8px;background:#245480;color:#fff;padding:9px 16px;font:inherit;transition:border-color .2s ease,box-shadow .2s ease}
+.latest-version{margin-left:auto;color:#eaf5ff;font-size:12px;white-space:nowrap}
+.workflow-tabs button:hover{border-color:#8cd2f0;box-shadow:0 0 0 3px #8cd2f038}
+.workflow-tabs button[aria-selected="true"]{background:#fff;color:#173d67;font-weight:700}
+.workflow-tabs button:focus-visible{outline:3px solid #8fd0ff}
+#prepView{flex:1;min-height:0}
+#prepFrame{width:100%;height:100%;border:0;display:block}
+body[data-page="prep"]>.topbar,body[data-page="prep"]>main,body[data-page="invoice"]>#prepView{display:none}
+@media print{.workflow-tabs,#prepView{display:none!important}}
 </style>
 </head>
-<body>
+<body data-page="prep">
+
+<nav id="workflowTabs" class="workflow-tabs" aria-label="流程頁面" inert>
+  <button id="tabPrep" type="button" aria-selected="true">① 合約資料擷取</button>
+  <button id="tabInvoice" type="button" aria-selected="false">② 請款作業</button>
+  <span id="latestVersion" class="latest-version" aria-live="polite">最新版本：檢查中</span>
+</nav>
+<section id="prepView" aria-label="合約資料擷取" inert>
+  <iframe id="prepFrame" title="合約資料擷取" src="prep.html"></iframe>
+</section>
 
 <header class="topbar" inert>
   <div class="brand">
@@ -2769,6 +2788,7 @@ window.TPL_LITON_GEOM = {"cols":{"1":22.0,"2":33.5,"3":31.25,"4":13.125,"5":18.8
 })();
 
 </script>
+<script src="workflow.js"></script>
 <script>
 (function () {
   'use strict';
@@ -2871,8 +2891,13 @@ window.TPL_LITON_GEOM = {"cols":{"1":22.0,"2":33.5,"3":31.25,"4":13.125,"5":18.8
     }
     document.querySelector('.topbar').inert = locked;
     document.querySelector('main').inert = locked;
+    document.getElementById('workflowTabs').inert = locked;
+    document.getElementById('prepView').inert = locked;
     gate.hidden = !locked;
     document.getElementById('desktopVersion').textContent = '桌機版 v' + status.version;
+    document.getElementById('latestVersion').textContent = status.latest_version
+      ? '最新版本：v' + status.latest_version
+      : status.state === 'checking' ? '最新版本：檢查中' : '最新版本：無法確認';
     document.getElementById('updateMessage').textContent = status.message;
     document.getElementById('btnUpdate').textContent = '檢查更新';
     var titles = {checking:'正在檢查最新版本', available:'必須更新才能使用',
