@@ -25,6 +25,6 @@ if ($feed.Assets.Count -ne 1 -or $feed.Assets[0].PackageId -ne $appId -or $feed.
     throw 'Release feed identity mismatch'
 }
 if ($Publish) {
-    gh release create "workflow-v$version" @assets --repo 'jaytwn6210/perfectlink-invoice-desktop' --title "請款單產生器｜整合流程 v$version" --notes '合約資料擷取與請款作業整合；獨立自動更新通道。' --latest
+    gh release create "workflow-v$version" @assets --repo 'jaytwn6210/perfectlink-invoice-desktop' --title "請款單產生器｜整合流程 v$version" --notes '擷取來源 Excel 時會保留已選欄位的儲存格註備與作者；合約號碼輸入區已貼合內容。' --latest
     if ($LASTEXITCODE -ne 0) { throw 'GitHub Release failed' }
 }

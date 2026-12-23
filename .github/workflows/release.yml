@@ -51,4 +51,4 @@ jobs:
             (Join-Path $output 'assets.win.json')
           )
           foreach ($asset in $assets) { if (-not (Test-Path -LiteralPath $asset -PathType Leaf)) { throw "Missing release asset: $asset" } }
-          gh release create "${{ github.ref_name }}" @assets --title "請款單產生器｜整合流程 v$version" --notes "合約資料擷取與請款作業整合；新增公司抬頭、合約號碼動態輸入框及獨立自動更新通道。" --latest
+          gh release create "${{ github.ref_name }}" @assets --title "請款單產生器｜整合流程 v$version" --notes "擷取來源 Excel 時會保留已選欄位的儲存格註備與作者；合約號碼輸入區已貼合內容並延伸至卡片寬度。" --latest

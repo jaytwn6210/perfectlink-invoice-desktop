@@ -47,7 +47,7 @@ assert.equal(updateCalls, 1, '立即更新應呼叫 Python API');
 assert.equal(closeCalls, 1);
 assert.equal(checkCalls, 1);
 function state(name, expectedLocked) {
-  window.setDesktopUpdateStatus({state: name, message: name, version: '1.0.1', latest_version: name === 'available' ? '1.0.2' : name === 'current' ? '1.0.1' : null});
+  window.setDesktopUpdateStatus({state: name, message: name, version: '1.0.2', latest_version: name === 'available' ? '1.0.3' : name === 'current' ? '1.0.2' : null});
   assert.equal(main.inert, expectedLocked, name);
   assert.equal(topbar.inert, expectedLocked, name);
   assert.equal(elements.workflowTabs.inert, expectedLocked, name);
@@ -56,7 +56,7 @@ function state(name, expectedLocked) {
 }
 state('checking', true);
 state('available', true);
-assert.equal(elements.latestVersion.textContent, '最新版本：v1.0.2');
+assert.equal(elements.latestVersion.textContent, '最新版本：v1.0.3');
 state('error', true);
 state('downloading', true);
 assert.equal(elements.updateProgress.hidden, false);
@@ -76,6 +76,6 @@ state('applying', true);
 assert.equal(elements.updatePhase.textContent, '正在安裝更新');
 state('portable', true);
 state('current', false);
-assert.equal(elements.latestVersion.textContent, '最新版本：v1.0.1');
+assert.equal(elements.latestVersion.textContent, '最新版本：v1.0.2');
 assert.equal(elements.updateProgress.hidden, true);
 console.log('Mandatory update gate states OK');

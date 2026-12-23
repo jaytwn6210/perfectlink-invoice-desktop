@@ -42,7 +42,7 @@ class UpdateTests(unittest.TestCase):
         manager = Mock()
         manager.get_is_portable.return_value = False
         manager.check_for_updates.return_value = SimpleNamespace(
-            TargetFullRelease=SimpleNamespace(Version='1.0.2')
+            TargetFullRelease=SimpleNamespace(Version='1.0.3')
         )
         self.bridge._source = lambda: manager
         self.bridge._download_source = lambda: manager
@@ -50,7 +50,7 @@ class UpdateTests(unittest.TestCase):
         self.assertEqual(self.last_state(), 'available')
         script = self.bridge._window.evaluate_js.call_args.args[0]
         payload = json.loads(script.removeprefix('window.setDesktopUpdateStatus(').removesuffix(')'))
-        self.assertEqual(payload['latest_version'], '1.0.2')
+        self.assertEqual(payload['latest_version'], '1.0.3')
 
     def test_check_uses_direct_latest_feed(self):
         from unittest.mock import patch

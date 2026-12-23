@@ -13,6 +13,7 @@
     .setup-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
     .card{background:#fff;border:1px solid #dce5ee;border-radius:12px;margin-bottom:16px;box-shadow:0 3px 12px #1c426609}
     .card-body{padding:0 22px 22px}.card:not(details){padding-top:22px}
+    .contract-card .card-body{padding-bottom:14px}
     .card h2{font-size:19px;margin:0 0 14px}
     summary{list-style:none;display:flex;align-items:center;gap:12px;padding:20px 22px;cursor:pointer}
     summary::-webkit-details-marker{display:none}
@@ -24,13 +25,13 @@
     label{display:block;font-weight:700;font-size:14px;margin:10px 0}
     input:not([type=checkbox]),select,textarea{display:block;width:100%;margin-top:7px;padding:10px;border:1px solid #b9c9d8;border-radius:7px;background:#fff;color:inherit;font:inherit}
     input[readonly]{background:#f7f9fc}textarea{min-height:44px;resize:none}
-    #contracts{width:calc(11ch + 32px);max-width:100%;min-height:44px;height:44px;padding:9px 14px;line-height:24px;font-family:Arial,sans-serif;white-space:pre;overflow-wrap:normal;word-break:normal;overflow:hidden}
+    #contracts{width:100%;min-height:44px;height:44px;padding:9px 14px;line-height:24px;font-family:Arial,sans-serif;white-space:pre;overflow-wrap:normal;word-break:normal;overflow:hidden}
     .row{display:flex;align-items:end;gap:9px}.row>*:first-child{flex:1;min-width:0}
     button{border:0;border-radius:7px;background:#176ab0;color:#fff;padding:10px 15px;font:inherit;cursor:pointer;white-space:nowrap}
     button.secondary{background:#e6f0fa;color:#175e98}button:disabled{background:#cbd5df;color:#66788a;cursor:not-allowed}
     .column-list{display:grid;gap:8px;margin:12px 0}.column-row{display:flex;gap:8px}.column-row select,.column-row input{margin:0}
     .fixed{border:1px solid #dce5ee;border-radius:7px;padding:10px}
-    .status{min-height:20px;color:#476179;font-size:13px;margin:12px 0 0}.status.error{color:#b22424}
+    .status{min-height:20px;color:#476179;font-size:13px;margin:12px 0 0}.status:empty{display:none}.status.error{color:#b22424}
     .toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:13px}
     .table-wrap{overflow-x:auto}.result-table{border-collapse:collapse;min-width:780px;width:100%}
     .result-table th,.result-table td{border:1px solid #c9d6e3;padding:10px;text-align:left;white-space:nowrap}
@@ -85,7 +86,7 @@
         </div>
       </details>
     </div>
-    <section class="card"><div class="card-body">
+    <section class="card contract-card"><div class="card-body">
       <h2>3. Contract No</h2>
       <label>合約號碼<textarea id="contracts" class="prep-input" data-no-auto-advance="true" rows="1" wrap="off" spellcheck="false" placeholder="例如：C0012607279"></textarea></label>
       <p class="hint">每列一筆；可手動輸入或從 Excel 貼上多筆合約號碼。</p>
@@ -96,7 +97,7 @@
     </div></section>
     <section class="card"><div class="card-body">
       <h2>4. 擷取結果</h2>
-      <p class="hint">合約原幣金額匯出為 Total Amt$；Number、Remark、Address 留空，欄寬為 21、31、91。同一 Contract No 有多列時，這四欄會縱向合併；Contract No 與 Model 以單行顯示。</p>
+      <p class="hint">來源儲存格的註備會隨已選欄位一同匯出。合約原幣金額匯出為 Total Amt$；Number、Remark、Address 留空，欄寬為 21、31、91。同一 Contract No 有多列時，這四欄會縱向合併；Contract No 與 Model 以單行顯示。</p>
       <div class="table-wrap"><table class="result-table"><thead id="resultHead"></thead><tbody id="resultBody"></tbody></table></div>
     </div></section>
   </main>

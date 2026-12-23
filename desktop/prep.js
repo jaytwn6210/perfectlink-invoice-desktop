@@ -116,8 +116,6 @@
     }
     const lines = input.value.split('\n');
     const count = new Set(lines.map((line) => line.trim()).filter(Boolean)).size;
-    const longest = Math.max(11, ...lines.map((line) => line.length));
-    input.style.width = 'calc(' + longest + 'ch + 32px)';
     const style = getComputedStyle(input);
     const chrome = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom) +
       parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth);

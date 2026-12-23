@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 import webview
 from openpyxl import Workbook, load_workbook
+from openpyxl.comments import Comment
 
 from desktop_app import UpdateBridge
 from prep_service import (
@@ -36,6 +37,47 @@ def make_source(
 
 
 class PrepServiceTests(unittest.TestCase):
+    def test_selected_cell_notes_follow_contract_order_and_survive_source_removal(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "source.xlsx"
+            output = root / "notes.xlsx"
+            make_source(source)
+            workbook = load_workbook(source)
+            sheet = workbook.active
+            sheet.append(["C002", "Client 2", "Product 2", "Model 2", "Service 2", 25, "private"])
+            sheet["A2"].comment = Comment("Contract instruction", "Sales")
+            sheet["D2"].comment = Comment("Model instruction", "Engineer")
+            sheet["F2"].comment = Comment("Amount instruction", "Finance")
+            sheet["G2"].comment = Comment("Do not copy", "Private")
+            sheet["E3"].comment = Comment("Second contract note", "Service")
+            workbook.save(source)
+            workbook.close()
+
+            result = extract_contracts(str(source), "", DEFAULT_COLUMNS, "C002\nC001")
+            self.assertEqual([row["Contract No"] for row in result["rows"]], ["C002", "C001"])
+            self.assertEqual(
+                {(note["row"], note["column"]) for note in result["notes"]},
+                {(0, "Service item"), (1, "Contract No"), (1, "Model"), (1, "Total Amt$")},
+            )
+            self.assertNotIn("Do not copy", str(result))
+            source.unlink()
+            export_results(result, str(output))
+            exported = load_workbook(output)
+            try:
+                target = exported.active
+                self.assertEqual((target["E2"].comment.text, target["E2"].comment.author),
+                                 ("Second contract note", "Service"))
+                self.assertEqual((target["A3"].comment.text, target["A3"].comment.author),
+                                 ("Contract instruction", "Sales"))
+                self.assertEqual((target["D3"].comment.text, target["D3"].comment.author),
+                                 ("Model instruction", "Engineer"))
+                self.assertEqual((target["F3"].comment.text, target["F3"].comment.author),
+                                 ("Amount instruction", "Finance"))
+                self.assertIsNone(target["G3"].comment)
+            finally:
+                exported.close()
+
     def test_only_selected_data_is_exported_with_full_precision_and_borders(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

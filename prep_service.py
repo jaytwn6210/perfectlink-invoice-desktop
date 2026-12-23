@@ -6,6 +6,7 @@ import ctypes
 import json
 import math
 import os
+import posixpath
 import re
 import tempfile
 from ctypes import wintypes
@@ -14,10 +15,12 @@ from io import BytesIO
 from pathlib import Path
 from typing import Any
 import unicodedata
+from xml.etree import ElementTree
 
 import msoffcrypto
 from PIL import ImageFont
 from openpyxl import Workbook, load_workbook
+from openpyxl.comments import Comment
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
@@ -231,6 +234,48 @@ def _fit_column_width(values: list[Any]) -> float:
     return min(255, max(8, longest + 6, measured))
 
 
+def _selected_comments(archive, worksheet_path: str, selected_cells: dict[str, tuple[dict, str]]) -> None:
+    """Read only comments attached to requested cells from the workbook archive."""
+    if not selected_cells:
+        return
+    folder, filename = posixpath.split(worksheet_path)
+    relations_path = posixpath.join(folder, "_rels", filename + ".rels")
+    names = set(archive.namelist())
+    if relations_path not in names:
+        return
+    relationships = ElementTree.fromstring(archive.read(relations_path))
+    for relation in relationships:
+        if not relation.attrib.get("Type", "").endswith("/comments"):
+            continue
+        target = relation.attrib.get("Target", "")
+        if relation.attrib.get("TargetMode") == "External" or not target:
+            continue
+        comments_path = (target.lstrip("/") if target.startswith("/") else
+                         posixpath.normpath(posixpath.join(folder, target)))
+        if comments_path not in names:
+            raise PrepError("來源檔的儲存格註備不完整，無法安全擷取。")
+        authors: list[str] = []
+        with archive.open(comments_path) as xml:
+            for _, element in ElementTree.iterparse(xml, events=("end",)):
+                kind = element.tag.rsplit("}", 1)[-1]
+                if kind == "author":
+                    authors.append(element.text or "")
+                elif kind == "comment":
+                    selected = selected_cells.get(element.attrib.get("ref", ""))
+                    if selected is not None:
+                        destination, output_name = selected
+                        author_id = int(element.attrib.get("authorId", "0"))
+                        text = "".join(
+                            node.text or "" for node in element.iter()
+                            if node.tag.rsplit("}", 1)[-1] == "t"
+                        )
+                        destination[output_name] = {
+                            "text": text,
+                            "author": authors[author_id] if 0 <= author_id < len(authors) else "",
+                        }
+                    element.clear()
+
+
 def extract_contracts(source_path: str, password: str, selected_columns: list[str], contract_text: str) -> dict[str, Any]:
     requested = parse_contracts(contract_text)
     if not requested:
@@ -242,7 +287,7 @@ def extract_contracts(source_path: str, password: str, selected_columns: list[st
         selected = validate_columns(selected_columns, available)
         wanted = {_contract_key(value) for value in requested}
         found: set[str] = set()
-        rows: list[dict[str, Any]] = []
+        entries: list[tuple[dict[str, Any], dict[str, dict[str, str]]]] = []
         for sheet in workbook.worksheets:
             iterator = sheet.iter_rows(values_only=True)
             headers = next(iterator, ())
@@ -251,7 +296,8 @@ def extract_contracts(source_path: str, password: str, selected_columns: list[st
             selected_positions = {name: positions.get(_normalize_header(name)) for name in selected}
             if contract_index is None or any(index is None for index in selected_positions.values()):
                 raise PrepError(f"工作表「{sheet.title}」缺少必要欄位。")
-            for raw in iterator:
+            selected_cells: dict[str, tuple[dict, str]] = {}
+            for source_row, raw in enumerate(iterator, start=2):
                 if contract_index >= len(raw):
                     continue
                 key = _contract_key(raw[contract_index])
@@ -261,15 +307,25 @@ def extract_contracts(source_path: str, password: str, selected_columns: list[st
                 record: dict[str, Any] = {"Contract No": _json_value(raw[contract_index])}
                 for name, index in selected_positions.items():
                     record[_output_name(name)] = _json_value(raw[index]) if index < len(raw) else None
-                rows.append(record)
-        if not rows:
+                comments: dict[str, dict[str, str]] = {}
+                entries.append((record, comments))
+                selected_cells[f"{get_column_letter(contract_index + 1)}{source_row}"] = (comments, "Contract No")
+                for name, index in selected_positions.items():
+                    selected_cells[f"{get_column_letter(index + 1)}{source_row}"] = (comments, _output_name(name))
+            _selected_comments(workbook._archive, sheet._worksheet_path, selected_cells)
+        if not entries:
             raise PrepError("指定的 Contract No 在來源檔中沒有找到資料。")
         request_order = {_contract_key(value): index for index, value in enumerate(requested)}
-        rows.sort(key=lambda record: request_order[_contract_key(record["Contract No"])])
+        entries.sort(key=lambda entry: request_order[_contract_key(entry[0]["Contract No"])])
         headers = ["Contract No"] + [_output_name(name) for name in selected] + FIXED_OUTPUT_COLUMNS
         return {
             "headers": headers,
-            "rows": rows,
+            "rows": [record for record, _ in entries],
+            "notes": [
+                {"row": row, "column": column, **note}
+                for row, (_, comments) in enumerate(entries)
+                for column, note in comments.items()
+            ],
             "not_found": [value for value in requested if _contract_key(value) not in found],
             "matched_contracts": len(found),
         }
@@ -339,6 +395,23 @@ def export_results(result: dict[str, Any], destination: str) -> str:
                 if cell.row == 1:
                     cell.fill = PatternFill("solid", fgColor="DDEBF7")
         _merge_contract_columns(sheet, headers)
+        for note in result.get("notes", []):
+            if note["column"] not in headers or not 0 <= note["row"] < len(rows):
+                raise PrepError("擷取註備與匯出資料不一致。")
+            row_number = note["row"] + 2
+            column_number = headers.index(note["column"]) + 1
+            for merged in sheet.merged_cells.ranges:
+                if (merged.min_row <= row_number <= merged.max_row and
+                    merged.min_col <= column_number <= merged.max_col):
+                    row_number, column_number = merged.min_row, merged.min_col
+                    break
+            cell = sheet.cell(row_number, column_number)
+            text = str(note["text"])
+            author = str(note["author"])
+            if cell.comment is not None:
+                text = cell.comment.text + "\n\n" + text
+                author = cell.comment.author or author
+            cell.comment = Comment(text, author)
         sheet.freeze_panes = "A2"
         sheet.auto_filter.ref = sheet.dimensions
         for index, name in enumerate(headers, 1):
